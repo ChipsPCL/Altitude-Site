@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width,initial-scale=1" name="viewport"/>
+    <title>Altitude Raffle</title>
+    <link href="../everest/assets/altitude-logo.jpg" rel="icon"/>
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.14.0/dist/ethers.umd.min.js"></script>
+    <style>
+      :root {
+        --bg: #030814;
+        --line: rgba(47,215,255,.22);
+        --cyan: #27d7ff;
+        --blue: #0b84ff;
+        --text: #f5fbff;
+        --muted: #9fb8ca;
+        --radius: 22px;
+        --shadow: 0 0 34px rgba(23,171,255,.14);
+        --max: 1180px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+        color: var(--text);
+        background: radial-gradient(circle at 75% 0%,rgba(0,140,255,.22),transparent 30rem),radial-gradient(circle at 20% 8%,rgba(39,215,255,.10),transparent 24rem),linear-gradient(180deg,#02050d 0%,var(--bg) 48%,#02050d 100%);
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background-image: linear-gradient(rgba(39,215,255,.032) 1px,transparent 1px),linear-gradient(90deg,rgba(39,215,255,.032) 1px,transparent 1px);
+        background-size: 56px 56px;
+        mask-image: linear-gradient(to bottom,black,transparent 84%);
+        z-index: -1;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      a:hover {
+        color: var(--cyan);
+      }
+
+      .wrap,main {
+        width: min(var(--max),calc(100% - 28px));
+        margin: 0 auto;
+      }
+
+      main {
+        padding: 14px 0 34px;
+      }
+
+      .glass,section,.tile {
+        background: linear-gradient(180deg,rgba(11,25,53,.82),rgba(5,13,28,.76));
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(14px);
+        border-radius: var(--radius);
+      }
+
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        background: rgba(2,5,13,.72);
+        backdrop-filter: blur(18px);
+        border-bottom: 1px solid rgba(39,215,255,.14);
+      }
+
+      .nav {
+        min-height: 62px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 950;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        font-size: .95rem;
+      }
+
+      .brand img,.connect-title img {
+        width: 36px;
+        height: 36px;
+        border-radius: 999px;
+        object-fit: cover;
+        box-shadow: 0 0 18px rgba(39,215,255,.30);
+      }
+
+      .navlinks,.footer-links {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        color: var(--muted);
+        font-weight: 700;
+        font-size: .86rem;
+      }
+
+      .btn,button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 42px;
+        padding: 0 16px;
+        border: 1px solid rgba(39,215,255,.34);
+        background: linear-gradient(135deg,rgba(39,215,255,.92),rgba(11,132,255,.88));
+        color: #001018;
+        border-radius: 999px;
+        font-weight: 950;
+        letter-spacing: .02em;
+        box-shadow: 0 0 22px rgba(39,215,255,.16);
+        cursor: pointer;
+        font-family: inherit;
+        font-size: .92rem;
+        white-space: nowrap;
+        transition: transform .18s ease,filter .18s ease;
+      }
+
+      .btn.secondary,button.secondary {
+        background: rgba(255,255,255,.045);
+        color: var(--text);
+      }
+
+      button:hover,.btn:hover {
+        transform: translateY(-1px);
+        filter: brightness(1.05);
+      }
+
+      button:disabled {
+        opacity: .58;
+        cursor: not-allowed;
+        transform: none;
+        filter: none;
+      }
+
+      .app-top {
+        display: grid;
+        grid-template-columns: 1.2fr .8fr;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+
+      .intro-card,.connect-card {
+        padding: 16px 18px;
+        min-height: 118px;
+        display: flex;
+        justify-content: center;
+        flex-direction: column;
+      }
+
+      .intro-card {
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 15px;
+      }
+
+      .product-logo {
+        width: 76px;
+        height: 76px;
+        border-radius: 20px;
+        object-fit: cover;
+        border: 1px solid rgba(39,215,255,.16);
+        box-shadow: 0 0 24px rgba(39,215,255,.15);
+      }
+
+      .eyebrow {
+        color: var(--cyan);
+        text-transform: uppercase;
+        letter-spacing: .18em;
+        font-weight: 900;
+        font-size: .68rem;
+        margin-bottom: 6px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(1.75rem,3.6vw,3rem);
+        line-height: .95;
+        letter-spacing: -.055em;
+        text-transform: uppercase;
+      }
+
+      h1 span,.big {
+        color: var(--cyan);
+        text-shadow: 0 0 24px rgba(39,215,255,.38);
+      }
+
+      .lead {
+        color: #c7d8e8;
+        font-size: .9rem;
+        line-height: 1.42;
+        margin: 8px 0 0;
+      }
+
+      .connect-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        color: var(--muted);
+        font-weight: 800;
+        font-size: .82rem;
+        text-transform: uppercase;
+        letter-spacing: .11em;
+      }
+
+      .connect-title img {
+        width: 30px;
+        height: 30px;
+      }
+
+      .connect-card button {
+        width: 100%;
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: repeat(4,minmax(0,1fr));
+        gap: 10px;
+        background: none;
+        border: 0;
+        box-shadow: none;
+        backdrop-filter: none;
+        padding: 0;
+        margin: 0 0 10px;
+      }
+
+      .grid {
+        display: contents;
+      }
+
+      .tile {
+        padding: 12px;
+        min-height: 80px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .tile small {
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: .10em;
+        font-weight: 900;
+        font-size: .66rem;
+      }
+
+      .tile strong,.big {
+        margin-top: 7px;
+        font-size: clamp(1.05rem,1.8vw,1.42rem);
+        font-weight: 950;
+        letter-spacing: -.04em;
+        overflow-wrap: anywhere;
+      }
+
+      .action-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+
+      .action-grid section {
+        margin: 0;
+      }
+
+      section {
+        padding: 14px;
+        margin: 0 0 10px;
+      }
+
+      h2 {
+        margin: 0 0 9px;
+        font-size: 1rem;
+        letter-spacing: -.02em;
+      }
+
+      p {
+        margin: 7px 0;
+        font-size: .86rem;
+      }
+
+      input {
+        width: 100%;
+        min-height: 42px;
+        padding: 0 13px;
+        border-radius: 999px;
+        border: 1px solid rgba(39,215,255,.22);
+        background: rgba(6,10,18,.58);
+        color: var(--text);
+        outline: none;
+        font: inherit;
+        font-size: .92rem;
+        margin: 8px 0;
+      }
+
+      input:focus {
+        border-color: rgba(39,215,255,.72);
+        box-shadow: 0 0 0 3px rgba(45,212,255,.12);
+      }
+
+      .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .muted,.small,#countdown,#status {
+        color: var(--muted);
+        font-size: .8rem;
+        line-height: 1.4;
+      }
+
+      .notice {
+        padding: 10px 12px;
+        border-radius: 18px;
+        background: rgba(255,209,102,.08);
+        border: 1px solid rgba(255,209,102,.22);
+        color: #ffe2a3;
+        font-size: .78rem;
+        line-height: 1.38;
+        margin: 10px 0;
+      }
+
+      .notice .muted {
+        color: inherit;
+      }
+
+      #message,#previous,#claims {
+        overflow-wrap: anywhere;
+      }
+
+      #message {
+        white-space: pre-wrap;
+      }
+
+      #previous a {
+        color: var(--cyan);
+      }
+
+      .footer-links {
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-top: 8px;
+      }
+
+      footer {
+        padding: 22px 0;
+        color: var(--muted);
+        border-top: 1px solid rgba(39,215,255,.12);
+        font-size: .86rem;
+      }
+
+      footer .wrap {
+        display: flex;
+        justify-content: space-between;
+        gap: 18px;
+        flex-wrap: wrap;
+      }
+
+      [hidden] {
+        display: none!important;
+      }
+
+      @media(max-width:900px) {
+
+        .navlinks {
+          display: none;
+        }
+
+        .app-top,.action-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .hero {
+          grid-template-columns: repeat(2,minmax(0,1fr));
+        }
+      }
+
+      @media(max-width:560px) {
+
+        .wrap,main {
+          width: calc(100% - 20px);
+        }
+
+        .brand span {
+          display: none;
+        }
+
+        .product-logo {
+          width: 58px;
+          height: 58px;
+        }
+
+        h1 {
+          font-size: 1.9rem;
+        }
+
+        .tile {
+          padding: 10px;
+        }
+
+        .intro-card {
+          padding: 14px;
+        }
+
+        .actions button {
+          flex: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav class="wrap nav">
+        <a class="brand" href="/"><img alt="Altitude logo" src="../everest/assets/altitude-logo.jpg"/><span>Altitude</span></a>
+        <div class="navlinks"><a href="/">Website</a><a href="/everest/">Everest</a><a href="https://thealtitudeproject.gitbook.io/docs">Docs</a><a href="https://t.me/AltitudeProject">Telegram</a></div>
+        <a class="btn secondary" href="https://thealtitudeproject.gitbook.io/docs">Docs</a>
+      </nav>
+    </header>
+    <main>
+      <div class="app-top">
+        <div class="intro-card glass">
+          <img alt="Altitude logo" class="product-logo" src="../everest/assets/altitude-logo.jpg"/>
+          <div>
+            <div class="eyebrow">Altitude DeFi Dapp</div>
+            <h1>Altitude <span>Raffle</span></h1>
+            <p class="lead">Enter with USDC for a chance to win the ALTITUDE prize pool.</p>
+          </div>
+        </div>
+        <div class="connect-card glass">
+          <div class="connect-title"><span>Wallet</span><img alt="Altitude logo" src="../everest/assets/altitude-logo.jpg"/></div>
+          <button id="connect">Connect Wallet</button>
+          <p id="status">Loading Base data…</p>
+        </div>
+      </div>
+      <section class="hero">
+        <div class="tile">
+          <small>Current prize pool</small>
+          <div class="big" id="prize">—</div>
+          <p id="countdown">—</p>
+        </div>
+        <div class="grid">
+          <div class="tile"><small>Tickets sold</small><strong id="sold">—</strong></div>
+          <div class="tile"><small>Your tickets</small><strong id="mine">—</strong></div>
+          <div class="tile"><small>Current chance</small><strong id="chance">—</strong></div>
+        </div>
+      </section>
+      <div class="action-grid">
+        <section><h2>Purchase tickets</h2><p>1 USDC per ticket · Base Mainnet</p><p class="muted" id="balances">Connect your wallet to see balances.</p><input aria-label="Ticket quantity" id="qty" min="1" step="1" type="number" value="1"/><p id="cost">Cost: 1 USDC</p><button disabled="" id="buy">Purchase tickets</button></section>
+        <section>
+          <h2>Previous winner</h2>
+          <div id="previous">Loading…</div>
+        </section>
+      </div>
+      <section>
+        <h2>Your unclaimed prizes</h2>
+        <div id="claims">Connect your wallet.</div>
+      </section>
+      <section hidden="" id="admin">
+        <h2>Owner controls</h2>
+        <p id="funds"></p>
+        <input aria-label="Duration in days" id="duration" max="365" min="1" type="number" value="90"/>
+        <div class="actions"><button id="setDuration">Set duration</button><button id="start">Start raffle</button><button id="update">Update prize pool</button><button id="close">Close expired raffle</button></div>
+        <input id="winning" min="1" placeholder="Winning ticket number" step="1" type="number"/>
+        <button id="draw">Declare winner</button>
+        <input id="withdrawAmount" min="0" placeholder="USDC amount" step="0.000001" type="number"/>
+        <div class="actions"><button id="withdraw">Withdraw USDC</button><button id="cancel">Cancel empty raffle</button></div>
+      </section>
+      <section class="notice"><p class="muted">Winning ticket is selected externally by the operator; randomness is not verified on-chain. Purchases use real USDC. No guaranteed return.</p><p id="message" role="status"></p><a href="https://basescan.org/address/0x6599d62769a9d203a5146144166405dd67334361" rel="noopener" target="_blank">View raffle contract on BaseScan</a></section>
+      <div class="footer-links"><a href="/">Website</a><span>•</span><a href="/everest/">Everest</a><span>•</span><a href="https://t.me/AltitudeProject">Telegram</a></div>
+    </main>
+    <footer>
+      <div class="wrap"><strong>Altitude Project</strong><span>Built on Base. Altitude Raffle.</span></div>
+    </footer>
+    <script>
+      // Contract configuration
+      const $ = id => document.getElementById(id), address = '0x6599d62769a9d203a5146144166405dd67334361';
+
+      // Raffle contract interface
+      const abi = [
+          'function owner() view returns(address)',
+          'function altitudeToken() view returns(address)',
+          'function usdcToken() view returns(address)',
+          'function currentRoundId() view returns(uint256)',
+          'function activeRoundId() view returns(uint256)',
+          'function raffles(uint256) view returns(uint256 startTime,uint256 endTime,uint256 totalTickets,uint256 totalUSDC,uint256 prize,uint256 winningTicket,address winner,bool closed,bool drawn,bool claimed,bool cancelled)',
+          'function walletTicketCount(uint256,address) view returns(uint256)',
+          'function getCurrentPrizePool() view returns(uint256)',
+          'function pendingPrizePool() view returns(uint256)',
+          'function getUnallocatedALT() view returns(uint256)',
+          'function getUSDCBalance() view returns(uint256)',
+          'function getDurationDays() view returns(uint256)',
+          'function buyTickets(uint256)',
+          'function claimPrize(uint256)',
+          'function setRaffleDuration(uint256)',
+          'function startRaffle()',
+          'function updatePrizePool()',
+          'function closeRaffle()',
+          'function declareWinner(uint256)',
+          'function withdrawUSDC(uint256)',
+          'function cancelEmptyRaffle()'
+      ];
+
+      // ERC-20 interface
+      const erc = [
+          'function balanceOf(address) view returns(uint256)',
+          'function allowance(address,address) view returns(uint256)',
+          'function approve(address,uint256) returns(bool)'
+      ];
+
+      // Base connection and application state
+      const rpc = new ethers.JsonRpcProvider('https://base-rpc.publicnode.com', 8453, { staticNetwork: true });
+      const read = new ethers.Contract(address, abi, rpc);
+      let wallet, signer, write, usdc, alt, end = 0, live = false, busy = false, refreshing = false;
+
+      // Formatting and validation
+      const fmt = (n, d = 18) => { const s = ethers.formatUnits(n, d); const [a, b] = s.split('.'); return BigInt(a).toLocaleString('en-US') + (b && b.replace(/0+$/, '') ? '.' + b.replace(/0+$/, '').slice(0, 6) : ''); };
+      const msg = s => $('message').textContent = s;
+      const error = e => e.shortMessage || e.reason || e.message || String(e);
+      const integer = id => { const s = $(id).value.trim(); if (!/^[1-9][0-9]*$/.test(s))
+          throw Error('Enter a positive whole number'); return BigInt(s); };
+
+      // Countdown
+      function tick() { let t = Math.max(0, end - Math.floor(Date.now() / 1000)); $('countdown').textContent = end ? (t ? `${Math.floor(t / 86400)}d ${Math.floor(t % 86400 / 3600)}h ${Math.floor(t % 3600 / 60)}m ${t % 60}s` : 'Raffle ended — awaiting draw') : 'No live raffle'; $('buy').disabled = !wallet || !live || !t || busy; }
+
+      // Dashboard and raffle history
+      async function refresh() {
+          if (refreshing)
+              return;
+          refreshing = true;
+          try {
+              const [id, active, prize, owner] = await Promise.all([read.currentRoundId(), read.activeRoundId(), read.getCurrentPrizePool(), read.owner()]);
+              const r = active ? await read.raffles(active) : null;
+              end = r ? Number(r.endTime) : 0;
+              live = !!r && !r.closed && end > Date.now() / 1000;
+              $('status').textContent = r ? `Raffle #${active} — ${live ? 'Live' : 'Awaiting draw'}` : 'Awaiting next raffle';
+              $('prize').textContent = fmt(prize) + ' ALT';
+              $('sold').textContent = (r ? r.totalTickets : 0n).toLocaleString();
+              tick();
+              const w = wallet;
+              const isOwner = w && w.toLowerCase() === owner.toLowerCase();
+              $('admin').hidden = !isOwner;
+              if (w) {
+                  const [m, u, a] = await Promise.all([active ? read.walletTicketCount(active, w) : 0n, usdc.balanceOf(w), alt.balanceOf(w)]);
+                  $('mine').textContent = m.toLocaleString();
+                  $('chance').textContent = r && r.totalTickets ? `${Number(m * 10000n / r.totalTickets) / 100}%` : '0%';
+                  $('balances').textContent = `${fmt(u, 6)} USDC · ${fmt(a)} ALT`;
+              }
+              else {
+                  $('mine').textContent = '—';
+                  $('chance').textContent = '—';
+              }
+              if (isOwner) {
+                  const [p, n, u] = await Promise.all([read.pendingPrizePool(), read.getUnallocatedALT(), read.getUSDCBalance()]);
+                  $('funds').textContent = `Pending: ${fmt(p)} ALT · Unallocated: ${fmt(n)} ALT · Contract USDC: ${fmt(u, 6)}`;
+              }
+              let previous = null;
+              const claimRows = [];
+              for (let i = id; i > 0n; i--) {
+                  const old = await read.raffles(i);
+                  if (old.drawn) {
+                      if (!previous)
+                          previous = { i, old };
+                      if (w && !old.claimed && old.winner.toLowerCase() === w.toLowerCase())
+                          claimRows.push({ i, old });
+                  }
+                  if (previous && !w)
+                      break;
+              }
+              $('previous').replaceChildren();
+              if (previous) {
+                  const { i, old } = previous;
+                  const link = document.createElement('a');
+                  link.href = 'https://basescan.org/address/' + old.winner;
+                  link.target = '_blank';
+                  link.rel = 'noopener';
+                  link.textContent = old.winner;
+                  $('previous').append(`Raffle #${i} · Ticket #${old.winningTicket}`, document.createElement('br'), link, document.createElement('br'), `${fmt(old.prize)} ALT · ${old.claimed ? 'Claimed' : 'Unclaimed'}`);
+              }
+              else
+                  $('previous').textContent = 'No winner declared yet.';
+              $('claims').replaceChildren();
+              if (!w)
+                  $('claims').textContent = 'Connect your wallet.';
+              else if (!claimRows.length)
+                  $('claims').textContent = 'No unclaimed prizes.';
+              else
+                  for (const { i, old } of claimRows) {
+                      const p = document.createElement('p');
+                      p.textContent = `Raffle #${i}: ${fmt(old.prize)} ALT `;
+                      const b = document.createElement('button');
+                      b.textContent = 'Claim';
+                      b.onclick = () => tx(() => write.claimPrize(i));
+                      p.append(b);
+                      $('claims').append(p);
+                  }
+          }
+          catch (e) {
+              msg('Read error: ' + error(e));
+          }
+          finally {
+              refreshing = false;
+          }
+      }
+
+      // Wallet connection
+      async function connect() { try {
+          if (!window.ethereum)
+              throw Error('Open this page in a browser with an injected wallet, such as MetaMask.');
+          await ethereum.request({ method: 'eth_requestAccounts' });
+          try {
+              await ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x2105' }] });
+          }
+          catch (e) {
+              if (e.code !== 4902)
+                  throw e;
+              await ethereum.request({ method: 'wallet_addEthereumChain', params: [{ chainId: '0x2105', chainName: 'Base', nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 }, rpcUrls: ['https://mainnet.base.org'], blockExplorerUrls: ['https://basescan.org'] }] });
+          }
+          const provider = new ethers.BrowserProvider(ethereum);
+          signer = await provider.getSigner();
+          wallet = await signer.getAddress();
+          write = new ethers.Contract(address, abi, signer);
+          usdc = new ethers.Contract(await read.usdcToken(), erc, signer);
+          alt = new ethers.Contract(await read.altitudeToken(), erc, rpc);
+          $('connect').textContent = wallet.slice(0, 6) + '…' + wallet.slice(-4);
+          msg('Connected to Base.');
+          await refresh();
+      }
+      catch (e) {
+          msg(error(e));
+      } }
+
+      // Transaction handling
+      async function tx(fn) { if (busy || !write)
+          return; busy = true; tick(); try {
+          if ((await signer.provider.getNetwork()).chainId !== 8453n)
+              throw Error('Switch to Base first');
+          msg('Confirm transaction in your wallet…');
+          const t = await fn();
+          msg('Waiting for confirmation: ' + t.hash);
+          await t.wait();
+          msg('Transaction confirmed.');
+          await refresh();
+      }
+      catch (e) {
+          msg(error(e));
+      }
+      finally {
+          busy = false;
+          tick();
+      } }
+
+      // Button actions and automatic refresh
+      $('connect').onclick = connect;
+      $('qty').oninput = () => { try {
+          $('cost').textContent = 'Cost: ' + integer('qty').toLocaleString() + ' USDC';
+      }
+      catch {
+          $('cost').textContent = 'Enter a positive whole number.';
+      } };
+      $('buy').onclick = () => tx(async () => { const q = integer('qty'), cost = q * 1000000n; if (await usdc.balanceOf(wallet) < cost)
+          throw Error('Insufficient USDC'); if (await usdc.allowance(wallet, address) < cost) {
+          msg('Approve USDC in your wallet…');
+          await (await usdc.approve(address, cost)).wait();
+          msg('Approval confirmed. Confirm ticket purchase…');
+      } return write.buyTickets(q); });
+      $('setDuration').onclick = () => tx(() => write.setRaffleDuration(integer('duration')));
+      $('start').onclick = () => tx(() => write.startRaffle());
+      $('update').onclick = () => tx(() => write.updatePrizePool());
+      $('close').onclick = () => tx(() => write.closeRaffle());
+      $('draw').onclick = () => { if (confirm('Declare this winning ticket? This cannot be undone.'))
+          tx(() => write.declareWinner(integer('winning'))); };
+      $('withdraw').onclick = () => tx(() => write.withdrawUSDC(ethers.parseUnits($('withdrawAmount').value, 6)));
+      $('cancel').onclick = () => { if (confirm('Cancel expired empty raffle?'))
+          tx(() => write.cancelEmptyRaffle()); };
+      if (window.ethereum) {
+          ethereum.on('accountsChanged', () => location.reload());
+          ethereum.on('chainChanged', () => location.reload());
+      }
+      refresh();
+      setInterval(refresh, 30000);
+      setInterval(tick, 1000);
+    </script>
+  </body>
+</html>
